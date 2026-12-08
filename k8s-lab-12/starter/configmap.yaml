@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: lab12
+data:
+  LOG_LEVEL: info
+  app.properties: |
+    greeting=hello
+    feature.x=off

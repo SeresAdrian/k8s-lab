@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graceful
+  namespace: lab13
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: graceful}
+  template:
+    metadata:
+      labels: {app: graceful}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          # serves HTTP on :8080 and ignores SIGTERM (shell as PID 1)
+          command: ["sh", "-c", "echo started; mkdir -p /www; echo ok > /www/index.html; httpd -f -p 8080 -h /www & wait"]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: graceful
+  namespace: lab13
+spec:
+  selector: {app: graceful}
+  ports:
+    - port: 80
+      targetPort: 8080

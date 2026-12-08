@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: burner
+  namespace: lab09
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: burner}
+  template:
+    metadata:
+      labels: {app: burner}
+    spec:
+      containers:
+        - name: burn
+          image: busybox:1.36
+          env:
+            - {name: MODE, value: idle}
+          command: ["sh", "-c", "if [ \"$MODE\" = burn ]; then while :; do :; done; else sleep 3600; fi"]
+          # BUG: no resources.requests -> the HPA can't compute utilisation

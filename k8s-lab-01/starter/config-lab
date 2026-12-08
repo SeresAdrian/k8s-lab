@@ -1,0 +1,11 @@
+apiVersion: v1
+clusters: null
+contexts:
+- context:
+    cluster: kind-interview-labs
+    namespace: lab01
+    user: experimenter
+  name: lab01
+current-context: lab01
+kind: Config
+users: null

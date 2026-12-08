@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cfg
+  namespace: lab12
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do echo \"env LOG_LEVEL=$LOG_LEVEL | file: $(cat /etc/app/app.properties | tr '\\n' ' ')\"; sleep 10; done"]
+      env:
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: LOG_LEVEL
+      volumeMounts:
+        - {name: config, mountPath: /etc/app}
+  volumes:
+    - name: config
+      configMap:
+        name: app-config

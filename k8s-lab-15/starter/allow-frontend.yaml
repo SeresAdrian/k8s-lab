@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend
+  namespace: lab15
+spec:
+  podSelector:
+    matchLabels: {role: backend}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {role: frontnd}      # <- check this
+      ports:
+        - {protocol: TCP, port: 80}

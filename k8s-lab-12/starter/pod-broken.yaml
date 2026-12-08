@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: broken-cfg
+  namespace: lab12
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "echo started with $LOG_LEVEL and user $DB_USER; sleep 3600"]
+      env:
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: app-config
+              key: LOGLEVEL           # <- is this the real key name?
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: db-creds
+              key: username

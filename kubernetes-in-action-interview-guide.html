@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kubernetes in Action: Interview Guide</title>
+<style>
+:root{--bg:#ffffff;--fg:#1d2433;--mut:#5b667a;--line:#e2e6ee;--card:#f7f9fc;--acc:#2f5fd0;
+--crit:#b3261e;--high:#b25e00;--med:#1a6f8a;--low:#667085;--critbg:#fdecea;--highbg:#fff3e0;--medbg:#e3f3f8;--lowbg:#eef0f4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161f;--fg:#e6eaf2;--mut:#9aa6bb;--line:#2a3345;--card:#182030;--acc:#7da2ff;
+--crit:#ff8a80;--high:#ffb74d;--med:#6cc6e0;--low:#a0a9ba;--critbg:#3a1c1a;--highbg:#3a2a12;--medbg:#12303a;--lowbg:#222a38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.4rem;margin:48px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.85rem;color:var(--mut)}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 16px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.card dl{margin:10px 0 0}
+.card dt{font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-top:12px}
+.card dd{margin:2px 0 0}
+.ref{color:var(--mut);font-size:.9rem;margin:0 0 4px}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:middle}
+.crit{background:var(--critbg);color:var(--crit)}.high{background:var(--highbg);color:var(--high)}
+.med{background:var(--medbg);color:var(--med)}.low{background:var(--lowbg);color:var(--low)}
+.q{border-left:3px solid var(--acc);padding-left:12px;font-style:italic}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+details .in{padding:0 16px 12px}
+details ul{margin:6px 0;padding-left:20px}
+details li{margin:2px 0}
+.pg{color:var(--mut);font-size:.85rem;white-space:nowrap}
+.sm{font-size:.9rem;color:var(--mut)}
+.partlabel{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:22px 0 4px}
+@media (max-width:600px){h1{font-size:1.6rem}.card{padding:14px}}
+</style></head><body><main>
+
+<h1>Kubernetes in Action: Interview Guide</h1>
+<p class="sub">What matters most in Marko Luksa's book for a DevOps / AI infrastructure engineer on Kubernetes and Azure.</p>
+<div class="meta"><span class="chip">1st edition (2017-era)</span><span class="chip">18 chapters + 4 appendices</span><span class="chip">628 PDF pages</span><span class="chip">Page numbers below are the book's printed pages</span></div>
+<div class="note"><strong>How this was built.</strong> The chapter structure and page numbers come from the PDF's own outline, and I read the text of several key pages (resources, QoS, GPU custom resources, autoscaling, Heapster references) to check my claims. The explanations are my own summaries and are not copied from the book. Anything about Azure, AKS, GPUs or AI serving is my addition for this interview profile, because the book predates most of it.</div>
+<h2>Bottom line</h2>
+<p>The book is still the best long-form explanation of <em>why</em> Kubernetes behaves the way it does, but it is a 2017 book. Use it for the fundamentals: the control-plane model, pod resources, scheduling, services and rollouts. Do not use it for anything security, observability or runtime related without checking current docs.</p>
+<p>If you only have time for four chapters, read <strong>11</strong> (internals), <strong>14</strong> (resources), <strong>16</strong> (scheduling) and <strong>5</strong> (services). For an AI infrastructure role, 14 and 16 matter most because they are the foundation of GPU node-pool design.</p>
+<h2>What to learn, ranked for your interview</h2>
+<p class="sub">Each item lists where to find it in the book, what it teaches, why interviewers ask, and the Azure / AI angle the book does not cover.</p>
+<div class="partlabel">Tier 1: Expect in almost every interview</div>
+<div class="card"><h3><span class="badge crit">Tier 1</span>Kubernetes internals: what happens when you run kubectl apply</h3>
+<p class="ref">Book: Ch. 11 (printed p. 309-345); esp. 11.2 'How controllers cooperate' (p. 330-332)</p><dl>
+<dt>What the book teaches</dt><dd>The book walks the full chain: you submit a Deployment, the API server stores it in etcd, the Deployment controller creates a ReplicaSet, the ReplicaSet controller creates Pods, the Scheduler binds them to nodes, and each node's kubelet starts the containers. Components never call each other directly. They watch the API server and react.</dd>
+<dt>Why it matters in an interview</dt><dd>This is the single best predictor of real understanding. Candidates who memorized kubectl commands stall here; candidates who understand the watch and reconcile model can debug anything. It also exposes whether you know etcd is the only source of truth and that the API server is the only thing that talks to it.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>AI platforms are largely operators (KubeRay, Kubeflow, Volcano, Kueue). They are controllers using the same reconcile loop. On AKS you also need to know the control plane is managed: you cannot touch etcd, only the API surface.</dd>
+<dt>Likely question</dt><dd class="q">Walk me through everything that happens between kubectl apply -f deployment.yaml and the first request hitting the container.</dd>
+<dt>What a strong answer includes</dt><dd>API server authn/authz/admission, persisted to etcd; Deployment controller makes a ReplicaSet; ReplicaSet controller makes Pod objects; scheduler filters and scores nodes and writes the binding; kubelet sees the pod and drives the runtime (CRI) and CNI; kube-proxy or the CNI programs service rules; readiness gates traffic. Bonus: watches, resourceVersion, optimistic concurrency.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge crit">Tier 1</span>Resource requests, limits and QoS classes</h3>
+<p class="ref">Book: Ch. 14 (p. 404-435); 14.1.3 CPU sharing (p. 411), 14.2 limits (p. 412), 14.3 QoS (p. 417-420)</p><dl>
+<dt>What the book teaches</dt><dd>Requests drive scheduling and also decide how spare CPU is divided (the book shows a 200m vs 1000m pair splitting idle CPU 1:5). Limits are hard ceilings: CPU is throttled, memory overage gets the process OOM-killed. The three QoS classes (BestEffort, Burstable, Guaranteed) decide who dies first under memory pressure, with OOM scores breaking ties inside a class. The chapter also covers LimitRange and ResourceQuota for namespace-level guardrails.</dd>
+<dt>Why it matters in an interview</dt><dd>Almost every troubleshooting interview starts here: pod restarting, node under pressure, noisy neighbor, pending pods. Strong candidates separate 'throttled' (CPU) from 'killed' (memory) and know why setting requests equal to limits gives Guaranteed QoS.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Section 14.1.4 uses GPUs as the example of a custom (extended) resource. This is exactly how nvidia.com/gpu works today. GPUs cannot be overcommitted or fractionally requested by default, and are specified under limits. On AKS this ties to GPU node pools and the NVIDIA device plugin.</dd>
+<dt>Likely question</dt><dd class="q">A pod keeps restarting every few minutes. How do you tell whether it is OOMKilled, a failed liveness probe, or an app crash?</dd>
+<dt>What a strong answer includes</dt><dd>kubectl describe pod: Last State Terminated, reason OOMKilled (exit 137) vs liveness failure events vs app exit code; check limits vs working set, JVM/Python memory behavior, previous container logs (--previous). Explain CPU throttling is invisible as restarts but shows as latency.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge crit">Tier 1</span>Taints, tolerations and affinity (scheduling control)</h3>
+<p class="ref">Book: Ch. 16 (p. 457-476); 16.1 taints (p. 457), 16.2 node affinity (p. 462), 16.3 pod affinity/anti-affinity (p. 468)</p><dl>
+<dt>What the book teaches</dt><dd>Taints repel pods from nodes unless the pod tolerates them. Node affinity attracts pods to nodes by label, with hard (required) and soft (preferred) variants. Pod affinity and anti-affinity co-locate or spread pods by topology key (node, zone, region).</dd>
+<dt>Why it matters in an interview</dt><dd>This is how you keep general workloads off expensive hardware and force the right workloads onto it. It is also the basis for high availability spreading. Interviewers often ask for a design: 'how do you make sure only inference pods use the GPU nodes?'</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>The standard answer: taint the GPU node pool (for example sku=gpu:NoSchedule), add a toleration plus a nodeSelector or affinity to inference pods, and add anti-affinity or topology spread across availability zones. On AKS the taint is set at the node-pool level so it survives scale-out and upgrades. Spot pools for training add a second taint.</dd>
+<dt>Likely question</dt><dd class="q">Design the scheduling setup for a cluster with CPU nodes, GPU nodes and spot GPU nodes shared by three teams.</dd>
+<dt>What a strong answer includes</dt><dd>Taints on GPU and spot pools; tolerations only on workloads that should use them; node affinity for GPU SKU; priority classes so inference preempts batch training; topology spread across zones; ResourceQuota per team namespace including nvidia.com/gpu.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge crit">Tier 1</span>Services, kube-proxy and Ingress</h3>
+<p class="ref">Book: Ch. 5 (p. 120-157); ch. 11.5 'How services are implemented' (p. 338-341)</p><dl>
+<dt>What the book teaches</dt><dd>A Service gives a stable virtual IP in front of pods selected by labels. Endpoints list the ready pods. kube-proxy implements the virtual IP with iptables rules on every node. NodePort and LoadBalancer expose services externally, Ingress adds HTTP routing and TLS, and headless services return pod IPs directly through DNS.</dd>
+<dt>Why it matters in an interview</dt><dd>Networking questions are near-universal. A classic: 'a Service has no endpoints, why?' (label mismatch or failing readiness). Another: 'why can't I ping a ClusterIP?' (it is a virtual IP, there is no interface behind it).</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>On AKS a LoadBalancer Service provisions an Azure Load Balancer; Ingress maps to NGINX or Application Gateway for Containers. Know the CNI choice (Azure CNI, CNI Overlay, Cilium) because it changes pod IP exhaustion and network policy behavior.</dd>
+<dt>Likely question</dt><dd class="q">Traffic to my service times out intermittently after a deploy. Where do you look?</dd>
+<dt>What a strong answer includes</dt><dd>Endpoints/EndpointSlices, readiness probes, rollout surge settings, connection draining and preStop sleep, externalTrafficPolicy, kube-proxy/iptables sync lag, ingress controller upstream health.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge crit">Tier 1</span>Deployments, rolling updates and safe rollouts</h3>
+<p class="ref">Book: Ch. 9 (p. 250-279); 9.3.4 rollout rate (p. 271), 9.3.6 blocking bad versions (p. 274)</p><dl>
+<dt>What the book teaches</dt><dd>A Deployment manages ReplicaSets so updates are declarative. maxSurge and maxUnavailable control the pace, kubectl rollout undo reverts, and minReadySeconds plus readiness probes stop a bad version from spreading. The chapter shows how a broken version can be blocked mid-rollout.</dd>
+<dt>Why it matters in an interview</dt><dd>The base of every 'zero-downtime deployment' question and the starting point for canary and blue/green discussions.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Expect a follow-up on progressive delivery (Argo Rollouts or Flagger) and on rolling out new model versions without dropping requests while large weights load.</dd>
+<dt>Likely question</dt><dd class="q">How do you roll out a new version of a service so a bad build never takes more than 10% of traffic?</dd>
+<dt>What a strong answer includes</dt><dd>Readiness probe that reflects real readiness, maxSurge/maxUnavailable, minReadySeconds, progressDeadlineSeconds, plus canary tooling and metric-based rollback. Note a plain Deployment cannot split traffic by percentage.</dd>
+</dl></div>
+<div class="partlabel">Tier 2: Expect for senior or platform roles</div>
+<div class="card"><h3><span class="badge high">Tier 2</span>Probes: liveness vs readiness</h3>
+<p class="ref">Book: Liveness: 4.1 (p. 85-90); Readiness: 5.5 (p. 149-154)</p><dl>
+<dt>What the book teaches</dt><dd>Liveness decides whether to restart a container; readiness decides whether it receives traffic. The book stresses that a good liveness probe checks the app itself and not its dependencies, and that real readiness probes should reflect the ability to serve.</dd>
+<dt>Why it matters in an interview</dt><dd>Misusing these is a top cause of outages: a liveness probe that checks the database restarts every pod when the database blips.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Model servers can take minutes to load weights. That is what startup probes are for (added after this book), so cite that gap.</dd>
+<dt>Likely question</dt><dd class="q">Why is it dangerous to put a dependency check in a liveness probe?</dd>
+<dt>What a strong answer includes</dt><dd>Cascading restarts during a dependency outage; use readiness for dependency health, liveness only for 'this process is wedged', and a startupProbe for slow boots.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge high">Tier 2</span>Storage: volumes, PV/PVC and StorageClass</h3>
+<p class="ref">Book: Ch. 6 (p. 159-190); dynamic provisioning 6.6 (p. 184)</p><dl>
+<dt>What the book teaches</dt><dd>Volumes live and die with the pod; PersistentVolumes and Claims decouple pods from storage technology, and StorageClasses let the cluster provision storage on demand. The chapter also covers emptyDir for sharing between containers and hostPath and why it is risky.</dd>
+<dt>Why it matters in an interview</dt><dd>Storage mistakes are expensive. Interviewers probe the access modes, reclaim policies, and what happens to data when a pod moves.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Azure Disk is block storage tied to one zone and mounted read-write by one node, so a pod rescheduled to another zone cannot reattach it. Large shared model weights usually need Azure Files, NFS or Blob CSI (or caching to local NVMe). This zonal trap is a favorite question.</dd>
+<dt>Likely question</dt><dd class="q">A StatefulSet pod can't start after a node pool upgrade because the disk is in a different zone. Why, and how do you prevent it?</dd>
+<dt>What a strong answer includes</dt><dd>Zonal Azure Disks with RWO; pod scheduled to a node in another zone; volumeBindingMode WaitForFirstConsumer, zone-aware node pools, or zone-redundant storage; contrast Files/Blob for RWX.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge high">Tier 2</span>Autoscaling: HPA, VPA and Cluster Autoscaler</h3>
+<p class="ref">Book: Ch. 15 (p. 437-456)</p><dl>
+<dt>What the book teaches</dt><dd>HPA scales replicas from CPU, memory or custom metrics; VPA adjusts requests; the Cluster Autoscaler adds nodes when pods cannot be scheduled and removes them when idle. The chapter also covers limiting disruption during scale-down.</dd>
+<dt>Why it matters in an interview</dt><dd>Interviewers test whether you understand that HPA and Cluster Autoscaler are separate loops that chain together, and why scaling on CPU is a poor fit for many workloads.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>For inference, CPU is rarely the right signal. Mention KEDA (queue length, request rate) or GPU utilization metrics, and the cold-start cost of pulling large images and loading weights, which breaks naive scale-to-zero. On AKS know the cluster autoscaler and node auto-provisioning.</dd>
+<dt>Likely question</dt><dd class="q">Your inference service is slow under load but CPU is low. How do you autoscale it?</dd>
+<dt>What a strong answer includes</dt><dd>Scale on concurrency, queue depth or GPU metrics via KEDA/custom metrics; pre-pulled images and warm replicas; separate scaling of nodes (autoscaler) vs pods; PodDisruptionBudgets for scale-down.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge high">Tier 2</span>RBAC and ServiceAccounts</h3>
+<p class="ref">Book: Ch. 12 (p. 346-373)</p><dl>
+<dt>What the book teaches</dt><dd>Authentication identifies users and ServiceAccounts; RBAC grants verbs on resources through Roles and RoleBindings (namespaced) or ClusterRoles and ClusterRoleBindings (cluster-wide). The book also covers the default ClusterRoles and how to grant permissions sparingly.</dd>
+<dt>Why it matters in an interview</dt><dd>Security rounds ask for least privilege. A strong answer includes how a pod authenticates and why default ServiceAccount tokens should not be broadly privileged.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>On AKS the modern answer is Entra ID for users plus Workload Identity (federated credentials) for pods that call Azure services such as Key Vault, Storage or Azure OpenAI, instead of long-lived secrets. This is not in the book, so say so and show you know it.</dd>
+<dt>Likely question</dt><dd class="q">How does a pod get access to Azure Key Vault without any stored credential?</dd>
+<dt>What a strong answer includes</dt><dd>Workload Identity: annotated ServiceAccount, OIDC issuer, federated credential on a managed identity, Azure RBAC on the vault; no secret in the cluster.</dd>
+</dl></div>
+<div class="partlabel">Tier 3: Depth and differentiators</div>
+<div class="card"><h3><span class="badge med">Tier 3</span>StatefulSets</h3>
+<p class="ref">Book: Ch. 10 (p. 280-307)</p><dl>
+<dt>What the book teaches</dt><dd>Stable pod names and DNS identities, per-pod PVCs, ordered startup and shutdown, and a headless Service for peer discovery. The chapter also shows how StatefulSets behave when a node fails: they will not recreate the pod until it is safely gone, to avoid two instances running at once.</dd>
+<dt>Why it matters in an interview</dt><dd>Used as the vehicle for 'can you run a database on Kubernetes?' Know the at-most-one guarantee and why a failed node leaves a stateful pod stuck.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>The mature answer is often to use a managed service (PostgreSQL Flexible Server, Cosmos DB, Azure AI Search for vectors) unless there is a strong reason not to.</dd>
+<dt>Likely question</dt><dd class="q">A StatefulSet pod is stuck Terminating on a dead node. What do you do and what is the risk?</dd>
+<dt>What a strong answer includes</dt><dd>The controller refuses to start a replacement to preserve at-most-one semantics; confirm the node is truly down before force-deleting; mention fencing.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge med">Tier 3</span>ConfigMaps and Secrets</h3>
+<p class="ref">Book: Ch. 7 (p. 191-224)</p><dl>
+<dt>What the book teaches</dt><dd>Config as environment variables, arguments or mounted files. Mounted ConfigMaps update live without a restart, environment variables do not. Secrets are only base64-encoded, and image pull Secrets are covered.</dd>
+<dt>Why it matters in an interview</dt><dd>Easy to score on if you know the pitfalls: base64 is not encryption, env vars leak into logs and child processes, and mounted updates are eventually consistent.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>On AKS use the Secrets Store CSI driver with Key Vault, and enable etcd encryption (managed by the platform).</dd>
+<dt>Likely question</dt><dd class="q">Are Kubernetes Secrets secure? What would you do differently?</dd>
+<dt>What a strong answer includes</dt><dd>No, by default base64 in etcd; use encryption at rest, RBAC, external store with CSI driver, avoid env vars for sensitive values, rotate.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge med">Tier 3</span>Graceful shutdown and connection handling</h3>
+<p class="ref">Book: Ch. 17.2 and 17.3 (p. 479-497)</p><dl>
+<dt>What the book teaches</dt><dd>Apps must expect to be killed and moved. The chapter explains pod shutdown order, lifecycle hooks (postStart, preStop), SIGTERM handling, and why clients can still see broken connections because endpoint removal and process termination race with each other.</dd>
+<dt>Why it matters in an interview</dt><dd>A hallmark of someone who has run production traffic. It explains the common preStop sleep trick and why requests fail during deploys even with a perfect rollout config.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Matters for long-running inference requests and streaming responses; set terminationGracePeriodSeconds above the longest request.</dd>
+<dt>Likely question</dt><dd class="q">We drop requests during every deployment even though readiness probes pass. Why?</dd>
+<dt>What a strong answer includes</dt><dd>Endpoint removal propagates asynchronously while SIGTERM arrives immediately; add preStop sleep, handle SIGTERM by draining, align terminationGracePeriodSeconds.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge med">Tier 3</span>Extending Kubernetes: CRDs and custom controllers</h3>
+<p class="ref">Book: Ch. 18.1 (p. 508-519)</p><dl>
+<dt>What the book teaches</dt><dd>Custom resources plus a controller implement your own declarative API, which is the operator pattern. The chapter walks through a CRD, a simple controller and validation.</dd>
+<dt>Why it matters in an interview</dt><dd>Increasingly the heart of AI infrastructure roles because ML platforms ship as operators.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>Be able to describe how KubeRay or a training operator reconciles a custom resource into pods, and when you would write your own.</dd>
+<dt>Likely question</dt><dd class="q">When would you write an operator instead of a Helm chart?</dd>
+<dt>What a strong answer includes</dt><dd>When you need ongoing reconciliation, domain logic, status reporting or day-2 operations, not just templated install.</dd>
+</dl></div>
+<div class="card"><h3><span class="badge med">Tier 3</span>Network and pod security</h3>
+<p class="ref">Book: Ch. 13 (p. 375-403): securityContext 13.2, NetworkPolicy 13.4</p><dl>
+<dt>What the book teaches</dt><dd>Running as non-root, dropping capabilities, read-only root filesystem, and NetworkPolicy to isolate pod traffic by label, namespace or CIDR, including egress.</dd>
+<dt>Why it matters in an interview</dt><dd>Expected in any security discussion. Default Kubernetes networking is flat and allow-all, so policy is opt-in.</dd>
+<dt>Azure and AI angle (not from the book)</dt><dd>On AKS, network policy needs a policy engine (Azure NPM, Calico or Cilium) enabled at cluster creation. Replace the book's PodSecurityPolicy discussion with Pod Security Admission or Azure Policy for Kubernetes.</dd>
+<dt>Likely question</dt><dd class="q">How do you stop one team's pods from talking to another team's database?</dd>
+<dt>What a strong answer includes</dt><dd>Default-deny NetworkPolicy per namespace, explicit allows by label, egress controls, verify the CNI actually enforces it.</dd>
+</dl></div>
+<h2>What the book will not cover</h2>
+<p class="sub">Plan to study these separately. For an AI and Azure role they carry a lot of weight.</p><table><tr><th>Topic</th><th>What to learn</th></tr>
+<tr><td><strong>GPU and accelerator operations</strong></td><td>NVIDIA device plugin and GPU Operator, MIG and time-slicing, gang scheduling (Kueue, Volcano), topology and NVLink awareness. The book only gets as far as the custom-resource idea in 14.1.4.</td></tr>
+<tr><td><strong>AKS specifics</strong></td><td>Azure CNI vs Overlay, private clusters, managed identity and Workload Identity, node pool upgrade and surge behavior, Azure Policy, Defender for Containers, cluster autoscaler profiles, node auto-provisioning.</td></tr>
+<tr><td><strong>GitOps and IaC</strong></td><td>Flux or Argo CD, Terraform or Bicep for clusters, policy-as-code, image signing. The book stops at 'version your manifests' (17.5).</td></tr>
+<tr><td><strong>Observability</strong></td><td>Prometheus, Grafana, Azure Monitor managed Prometheus, OpenTelemetry. The book's monitoring discussion is built on Heapster, which no longer exists.</td></tr>
+<tr><td><strong>LLM serving and cost</strong></td><td>vLLM or Triton, model caching, image pull time, batching and concurrency, spot strategy, FinOps (right-sizing, bin packing).</td></tr>
+<tr><td><strong>Newer core primitives</strong></td><td>PodDisruptionBudgets, startup probes, topology spread constraints, PriorityClasses and preemption, Jobs with indexed completions, Pod Security Admission, EndpointSlices, Gateway API.</td></tr>
+</table>
+<h2>Outdated in the book: avoid saying these in an interview</h2><table><tr><th>Item</th><th>Today</th></tr>
+<tr><td><strong>Docker as the runtime</strong></td><td>Kubernetes moved to containerd and CRI-O. Appendix C and the rkt material are historical.</td></tr>
+<tr><td><strong>PodSecurityPolicy (13.3)</strong></td><td>Removed in Kubernetes 1.25. Use Pod Security Admission or policy engines.</td></tr>
+<tr><td><strong>ReplicationControllers and kubectl rolling-update (4.2, 9.2)</strong></td><td>Use Deployments. The book itself says rolling-update is obsolete (9.2.3).</td></tr>
+<tr><td><strong>Heapster (ch. 14.6, 15)</strong></td><td>Replaced by metrics-server plus Prometheus.</td></tr>
+<tr><td><strong>Cluster Federation v1 (Appendix D)</strong></td><td>Retired; modern multi-cluster uses other approaches (Fleet, Azure Kubernetes Fleet Manager).</td></tr>
+<tr><td><strong>Service Catalog and ksonnet (17.5.4, 18.2)</strong></td><td>Largely abandoned; skip in interview prep.</td></tr>
+<tr><td><strong>Old kubectl behavior</strong></td><td>Examples using kubectl run to create Deployments or RCs no longer behave this way.</td></tr>
+<tr><td><strong>Old API versions</strong></td><td>Manifests with extensions/v1beta1 and similar no longer apply on current clusters.</td></tr>
+</table>
+<h2>Seven-day study plan</h2><table><tr><th>Day</th><th>Focus</th></tr>
+<tr><td><strong>Day 1</strong></td><td>Ch. 11 internals, then Ch. 3 pods. Be able to draw the apply-to-running-pod chain from memory.</td></tr>
+<tr><td><strong>Day 2</strong></td><td>Ch. 14 resources and QoS, Ch. 4.1 and 5.5 probes. Rehearse the restarting-pod diagnosis.</td></tr>
+<tr><td><strong>Day 3</strong></td><td>Ch. 5 services and Ch. 9 deployments, plus Ch. 17.2-17.3 graceful shutdown.</td></tr>
+<tr><td><strong>Day 4</strong></td><td>Ch. 16 scheduling and Ch. 15 autoscaling. Add GPU node pool design and KEDA from outside the book.</td></tr>
+<tr><td><strong>Day 5</strong></td><td>Ch. 6 storage and Ch. 12 RBAC. Add Azure Disk zonal behavior and Workload Identity.</td></tr>
+<tr><td><strong>Day 6</strong></td><td>Ch. 18.1 CRDs and one operator (KubeRay or Kubeflow) end to end; Ch. 10 StatefulSets.</td></tr>
+<tr><td><strong>Day 7</strong></td><td>Mock interview: run the sample questions above aloud and time each answer to 2 minutes.</td></tr>
+</table>
+<h2>Chapter map: every chapter rated for this interview</h2>
+<p class="sub">Extracted from the PDF outline. Open a chapter to see its sections with printed page numbers.</p>
+<div class="partlabel">Part 1 Overview</div>
+<details><summary><span class="badge low">Low</span>Ch. 1  Introducing Kubernetes <span class="pg">(p. 1)</span></summary><div class="in">
+<p class="sm">Background and motivation. Good for a 60-second 'why Kubernetes' answer, not for questions.</p><ul>
+<li>1.1 Understanding the need for a system like Kubernetes <span class="pg">p. 2</span>
+<ul class="sm">
+<li>1.1.1 Moving from monolithic apps to microservices <span class="pg">p. 3</span></li>
+<li>1.1.2 Providing a consistent environment to applications <span class="pg">p. 6</span></li>
+<li>1.1.3 Moving to continuous delivery: DevOps and NoOps <span class="pg">p. 6</span></li>
+</ul>
+</li>
+<li>1.2 Introducing container technologies <span class="pg">p. 7</span>
+<ul class="sm">
+<li>1.2.1 Understanding what containers are <span class="pg">p. 8</span></li>
+<li>1.2.2 Introducing the Docker container platform <span class="pg">p. 12</span></li>
+<li>1.2.3 Introducing rkt—an alternative to Docker <span class="pg">p. 15</span></li>
+</ul>
+</li>
+<li>1.3 Introducing Kubernetes <span class="pg">p. 16</span>
+<ul class="sm">
+<li>1.3.1 Understanding its origins <span class="pg">p. 16</span></li>
+<li>1.3.2 Looking at Kubernetes from the top of a mountain <span class="pg">p. 16</span></li>
+<li>1.3.3 Understanding the architecture of a Kubernetes cluster <span class="pg">p. 18</span></li>
+<li>1.3.4 Running an application in Kubernetes <span class="pg">p. 19</span></li>
+<li>1.3.5 Understanding the benefits of using Kubernetes <span class="pg">p. 21</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge low">Low</span>Ch. 2  First steps with Docker and Kubernetes <span class="pg">(p. 25)</span></summary><div class="in">
+<p class="sm">Docker basics and first deploy. Know images, layers and Dockerfile; skip the GKE/Minikube setup.</p><ul>
+<li>2.1 Creating, running, and sharing a container image <span class="pg">p. 26</span>
+<ul class="sm">
+<li>2.1.1 Installing Docker and running a Hello World container <span class="pg">p. 26</span></li>
+<li>2.1.2 Creating a trivial Node.js app <span class="pg">p. 28</span></li>
+<li>2.1.3 Creating a Dockerfile for the image <span class="pg">p. 29</span></li>
+<li>2.1.4 Building the container image <span class="pg">p. 29</span></li>
+<li>2.1.5 Running the container image <span class="pg">p. 32</span></li>
+<li>2.1.6 Exploring the inside of a running container <span class="pg">p. 33</span></li>
+<li>2.1.7 Stopping and removing a container <span class="pg">p. 34</span></li>
+<li>2.1.8 Pushing the image to an image registry <span class="pg">p. 35</span></li>
+</ul>
+</li>
+<li>2.2 Setting up a Kubernetes cluster <span class="pg">p. 36</span>
+<ul class="sm">
+<li>2.2.1 Running a local single-node Kubernetes cluster with Minikube <span class="pg">p. 37</span></li>
+<li>2.2.2 Using a hosted Kubernetes cluster with Google Kubernetes Engine <span class="pg">p. 38</span></li>
+<li>2.2.3 Setting up an alias and command-line completion for kubectl <span class="pg">p. 41</span></li>
+</ul>
+</li>
+<li>2.3 Running your first app on Kubernetes <span class="pg">p. 42</span>
+<ul class="sm">
+<li>2.3.1 Deploying your Node.js app <span class="pg">p. 42</span></li>
+<li>2.3.2 Accessing your web application <span class="pg">p. 45</span></li>
+<li>2.3.3 The logical parts of your system <span class="pg">p. 47</span></li>
+<li>2.3.4 Horizontally scaling the application <span class="pg">p. 48</span></li>
+<li>2.3.5 Examining what nodes your app is running on <span class="pg">p. 51</span></li>
+<li>2.3.6 Introducing the Kubernetes dashboard <span class="pg">p. 52</span></li>
+</ul>
+</li>
+</ul></div></details>
+<div class="partlabel">Part 2 Core concepts</div>
+<details><summary><span class="badge high">High</span>Ch. 3  Pods: running containers in Kubernetes <span class="pg">(p. 55)</span></summary><div class="in">
+<p class="sm">Pods, labels, selectors, namespaces. The vocabulary every other answer depends on.</p><ul>
+<li>3.1 Introducing pods <span class="pg">p. 56</span>
+<ul class="sm">
+<li>3.1.1 Understanding why we need pods <span class="pg">p. 56</span></li>
+<li>3.1.2 Understanding pods <span class="pg">p. 57</span></li>
+<li>3.1.3 Organizing containers across pods properly <span class="pg">p. 58</span></li>
+</ul>
+</li>
+<li>3.2 Creating pods from YAML or JSON descriptors <span class="pg">p. 61</span>
+<ul class="sm">
+<li>3.2.1 Examining a YAML descriptor of an existing pod <span class="pg">p. 61</span></li>
+<li>3.2.2 Creating a simple YAML descriptor for a pod <span class="pg">p. 63</span></li>
+<li>3.2.3 Using kubectl create to create the pod <span class="pg">p. 65</span></li>
+<li>3.2.4 Viewing application logs <span class="pg">p. 65</span></li>
+<li>3.2.5 Sending requests to the pod <span class="pg">p. 66</span></li>
+</ul>
+</li>
+<li>3.3 Organizing pods with labels <span class="pg">p. 67</span>
+<ul class="sm">
+<li>3.3.1 Introducing labels <span class="pg">p. 68</span></li>
+<li>3.3.2 Specifying labels when creating a pod <span class="pg">p. 69</span></li>
+<li>3.3.3 Modifying labels of existing pods <span class="pg">p. 70</span></li>
+</ul>
+</li>
+<li>3.4 Listing subsets of pods through label selectors <span class="pg">p. 71</span>
+<ul class="sm">
+<li>3.4.1 Listing pods using a label selector <span class="pg">p. 71</span></li>
+<li>3.4.2 Using multiple conditions in a label selector <span class="pg">p. 72</span></li>
+</ul>
+</li>
+<li>3.5 Using labels and selectors to constrain pod scheduling <span class="pg">p. 73</span>
+<ul class="sm">
+<li>3.5.1 Using labels for categorizing worker nodes <span class="pg">p. 74</span></li>
+<li>3.5.2 Scheduling pods to specific nodes <span class="pg">p. 74</span></li>
+<li>3.5.3 Scheduling to one specific node <span class="pg">p. 75</span></li>
+</ul>
+</li>
+<li>3.6 Annotating pods <span class="pg">p. 75</span>
+<ul class="sm">
+<li>3.6.1 Looking up an object’s annotations <span class="pg">p. 75</span></li>
+<li>3.6.2 Adding and modifying annotations <span class="pg">p. 76</span></li>
+</ul>
+</li>
+<li>3.7 Using namespaces to group resources <span class="pg">p. 76</span>
+<ul class="sm">
+<li>3.7.1 Understanding the need for namespaces <span class="pg">p. 77</span></li>
+<li>3.7.2 Discovering other namespaces and their pods <span class="pg">p. 77</span></li>
+<li>3.7.3 Creating a namespace <span class="pg">p. 78</span></li>
+<li>3.7.4 Managing objects in other namespaces <span class="pg">p. 79</span></li>
+<li>3.7.5 Understanding the isolation provided by namespaces <span class="pg">p. 79</span></li>
+</ul>
+</li>
+<li>3.8 Stopping and removing pods <span class="pg">p. 80</span>
+<ul class="sm">
+<li>3.8.1 Deleting a pod by name <span class="pg">p. 80</span></li>
+<li>3.8.2 Deleting pods using label selectors <span class="pg">p. 80</span></li>
+<li>3.8.3 Deleting pods by deleting the whole namespace <span class="pg">p. 80</span></li>
+<li>3.8.4 Deleting all pods in a namespace, while keeping the namespace <span class="pg">p. 81</span></li>
+<li>3.8.5 Deleting (almost) all resources in a namespace <span class="pg">p. 82</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge high">High</span>Ch. 4  Replication and other controllers: deploying managed pods <span class="pg">(p. 84)</span></summary><div class="in">
+<p class="sm">Liveness probes, ReplicaSets, DaemonSets, Jobs, CronJobs. Skip ReplicationControllers (legacy).</p><ul>
+<li>4.1 Keeping pods healthy <span class="pg">p. 85</span>
+<ul class="sm">
+<li>4.1.1 Introducing liveness probes <span class="pg">p. 85</span></li>
+<li>4.1.2 Creating an HTTP-based liveness probe <span class="pg">p. 86</span></li>
+<li>4.1.3 Seeing a liveness probe in action <span class="pg">p. 87</span></li>
+<li>4.1.4 Configuring additional properties of the liveness probe <span class="pg">p. 88</span></li>
+<li>4.1.5 Creating effective liveness probes <span class="pg">p. 89</span></li>
+</ul>
+</li>
+<li>4.2 Introducing ReplicationControllers <span class="pg">p. 90</span>
+<ul class="sm">
+<li>4.2.1 The operation of a ReplicationController <span class="pg">p. 91</span></li>
+<li>4.2.2 Creating a ReplicationController <span class="pg">p. 93</span></li>
+<li>4.2.3 Seeing the ReplicationController in action <span class="pg">p. 94</span></li>
+<li>4.2.4 Moving pods in and out of the scope of a ReplicationController <span class="pg">p. 98</span></li>
+<li>4.2.5 Changing the pod template <span class="pg">p. 101</span></li>
+<li>4.2.6 Horizontally scaling pods <span class="pg">p. 102</span></li>
+<li>4.2.7 Deleting a ReplicationController <span class="pg">p. 103</span></li>
+</ul>
+</li>
+<li>4.3 Using ReplicaSets instead of ReplicationControllers <span class="pg">p. 104</span>
+<ul class="sm">
+<li>4.3.1 Comparing a ReplicaSet to a ReplicationController <span class="pg">p. 105</span></li>
+<li>4.3.2 Defining a ReplicaSet <span class="pg">p. 105</span></li>
+<li>4.3.3 Creating and examining a ReplicaSet <span class="pg">p. 106</span></li>
+<li>4.3.4 Using the ReplicaSet’s more expressive label selectors <span class="pg">p. 107</span></li>
+<li>4.3.5 Wrapping up ReplicaSets <span class="pg">p. 108</span></li>
+</ul>
+</li>
+<li>4.4 Running exactly one pod on each node with DaemonSets <span class="pg">p. 108</span>
+<ul class="sm">
+<li>4.4.1 Using a DaemonSet to run a pod on every node <span class="pg">p. 109</span></li>
+<li>4.4.2 Using a DaemonSet to run pods only on certain nodes <span class="pg">p. 109</span></li>
+</ul>
+</li>
+<li>4.5 Running pods that perform a single completable task <span class="pg">p. 112</span>
+<ul class="sm">
+<li>4.5.1 Introducing the Job resource <span class="pg">p. 112</span></li>
+<li>4.5.2 Defining a Job resource <span class="pg">p. 113</span></li>
+<li>4.5.3 Seeing a Job run a pod <span class="pg">p. 114</span></li>
+<li>4.5.4 Running multiple pod instances in a Job <span class="pg">p. 114</span></li>
+<li>4.5.5 Limiting the time allowed for a Job pod to complete <span class="pg">p. 116</span></li>
+</ul>
+</li>
+<li>4.6 Scheduling Jobs to run periodically or once in the future <span class="pg">p. 116</span>
+<ul class="sm">
+<li>4.6.1 Creating a CronJob <span class="pg">p. 116</span></li>
+<li>4.6.2 Understanding how scheduled jobs are run <span class="pg">p. 117</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge crit">Critical</span>Ch. 5  Services: enabling clients to discover and talk to pods <span class="pg">(p. 120)</span></summary><div class="in">
+<p class="sm">Services, Endpoints, NodePort/LoadBalancer, Ingress, readiness probes, headless services.</p><ul>
+<li>5.1 Introducing services <span class="pg">p. 121</span>
+<ul class="sm">
+<li>5.1.1 Creating services <span class="pg">p. 122</span></li>
+<li>5.1.2 Discovering services <span class="pg">p. 128</span></li>
+</ul>
+</li>
+<li>5.2 Connecting to services living outside the cluster <span class="pg">p. 131</span>
+<ul class="sm">
+<li>5.2.1 Introducing service endpoints <span class="pg">p. 131</span></li>
+<li>5.2.2 Manually configuring service endpoints <span class="pg">p. 132</span></li>
+<li>5.2.3 Creating an alias for an external service <span class="pg">p. 134</span></li>
+</ul>
+</li>
+<li>5.3 Exposing services to external clients <span class="pg">p. 134</span>
+<ul class="sm">
+<li>5.3.1 Using a NodePort service <span class="pg">p. 135</span></li>
+<li>5.3.2 Exposing a service through an external load balancer <span class="pg">p. 138</span></li>
+<li>5.3.3 Understanding the peculiarities of external connections <span class="pg">p. 141</span></li>
+</ul>
+</li>
+<li>5.4 Exposing services externally through an Ingress resource <span class="pg">p. 142</span>
+<ul class="sm">
+<li>5.4.1 Creating an Ingress resource <span class="pg">p. 144</span></li>
+<li>5.4.2 Accessing the service through the Ingress <span class="pg">p. 145</span></li>
+<li>5.4.3 Exposing multiple services through the same Ingress <span class="pg">p. 146</span></li>
+<li>5.4.4 Configuring Ingress to handle TLS traffic <span class="pg">p. 147</span></li>
+</ul>
+</li>
+<li>5.5 Signaling when a pod is ready to accept connections <span class="pg">p. 149</span>
+<ul class="sm">
+<li>5.5.1 Introducing readiness probes <span class="pg">p. 149</span></li>
+<li>5.5.2 Adding a readiness probe to a pod <span class="pg">p. 151</span></li>
+<li>5.5.3 Understanding what real-world readiness probes should do <span class="pg">p. 153</span></li>
+</ul>
+</li>
+<li>5.6 Using a headless service for discovering individual pods <span class="pg">p. 154</span>
+<ul class="sm">
+<li>5.6.1 Creating a headless service <span class="pg">p. 154</span></li>
+<li>5.6.2 Discovering pods through DNS <span class="pg">p. 155</span></li>
+<li>5.6.3 Discovering all pods—even those that aren’t ready <span class="pg">p. 156</span></li>
+</ul>
+</li>
+<li>5.7 Troubleshooting services <span class="pg">p. 156</span>
+</li>
+</ul></div></details>
+<details><summary><span class="badge high">High</span>Ch. 6  Volumes: attaching disk storage to containers <span class="pg">(p. 159)</span></summary><div class="in">
+<p class="sm">Volumes, PV/PVC, StorageClass. Central to model weights, datasets and checkpoints.</p><ul>
+<li>6.1 Introducing volumes <span class="pg">p. 160</span>
+<ul class="sm">
+<li>6.1.1 Explaining volumes in an example <span class="pg">p. 160</span></li>
+<li>6.1.2 Introducing available volume types <span class="pg">p. 162</span></li>
+</ul>
+</li>
+<li>6.2 Using volumes to share data between containers <span class="pg">p. 163</span>
+<ul class="sm">
+<li>6.2.1 Using an emptyDir volume <span class="pg">p. 163</span></li>
+<li>6.2.2 Using a Git repository as the starting point for a volume <span class="pg">p. 166</span></li>
+</ul>
+</li>
+<li>6.3 Accessing files on the worker node’s filesystem <span class="pg">p. 169</span>
+<ul class="sm">
+<li>6.3.1 Introducing the hostPath volume <span class="pg">p. 169</span></li>
+<li>6.3.2 Examining system pods that use hostPath volumes <span class="pg">p. 170</span></li>
+</ul>
+</li>
+<li>6.4 Using persistent storage <span class="pg">p. 171</span>
+<ul class="sm">
+<li>6.4.1 Using a GCE Persistent Disk in a pod volume <span class="pg">p. 171</span></li>
+<li>6.4.2 Using other types of volumes with underlying persistent storage <span class="pg">p. 174</span></li>
+</ul>
+</li>
+<li>6.5 Decoupling pods from the underlying storage technology <span class="pg">p. 176</span>
+<ul class="sm">
+<li>6.5.1 Introducing PersistentVolumes and PersistentVolumeClaims <span class="pg">p. 176</span></li>
+<li>6.5.2 Creating a PersistentVolume <span class="pg">p. 177</span></li>
+<li>6.5.3 Claiming a PersistentVolume by creating a PersistentVolumeClaim <span class="pg">p. 179</span></li>
+<li>6.5.4 Using a PersistentVolumeClaim in a pod <span class="pg">p. 181</span></li>
+<li>6.5.5 Understanding the benefits of using PersistentVolumes and claims <span class="pg">p. 182</span></li>
+<li>6.5.6 Recycling PersistentVolumes <span class="pg">p. 183</span></li>
+</ul>
+</li>
+<li>6.6 Dynamic provisioning of PersistentVolumes <span class="pg">p. 184</span>
+<ul class="sm">
+<li>6.6.1 Defining the available storage types through StorageClass resources <span class="pg">p. 185</span></li>
+<li>6.6.2 Requesting the storage class in a PersistentVolumeClaim <span class="pg">p. 185</span></li>
+<li>6.6.3 Dynamic provisioning without specifying a storage class <span class="pg">p. 187</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge med">Medium</span>Ch. 7  ConfigMaps and Secrets: configuring applications <span class="pg">(p. 191)</span></summary><div class="in">
+<p class="sm">ConfigMaps and Secrets. Easy marks if you know the pitfalls; Azure answer is Key Vault CSI.</p><ul>
+<li>7.1 Configuring containerized applications <span class="pg">p. 191</span>
+</li>
+<li>7.2 Passing command-line arguments to containers <span class="pg">p. 192</span>
+<ul class="sm">
+<li>7.2.1 Defining the command and arguments in Docker <span class="pg">p. 193</span></li>
+<li>7.2.2 Overriding the command and arguments in Kubernetes <span class="pg">p. 195</span></li>
+</ul>
+</li>
+<li>7.3 Setting environment variables for a container <span class="pg">p. 196</span>
+<ul class="sm">
+<li>7.3.1 Specifying environment variables in a container definition <span class="pg">p. 197</span></li>
+<li>7.3.2 Referring to other environment variables in a variable’s value <span class="pg">p. 198</span></li>
+<li>7.3.3 Understanding the drawback of hardcoding environment variables <span class="pg">p. 198</span></li>
+</ul>
+</li>
+<li>7.4 Decoupling configuration with a ConfigMap <span class="pg">p. 198</span>
+<ul class="sm">
+<li>7.4.1 Introducing ConfigMaps <span class="pg">p. 198</span></li>
+<li>7.4.2 Creating a ConfigMap <span class="pg">p. 200</span></li>
+<li>7.4.3 Passing a ConfigMap entry to a container as an environment variable <span class="pg">p. 202</span></li>
+<li>7.4.4 Passing all entries of a ConfigMap as environment variables at once <span class="pg">p. 204</span></li>
+<li>7.4.5 Passing a ConfigMap entry as a command-line argument <span class="pg">p. 204</span></li>
+<li>7.4.6 Using a configMap volume to expose ConfigMap entries as files <span class="pg">p. 205</span></li>
+<li>7.4.7 Updating an app’s config without having to restart the app <span class="pg">p. 211</span></li>
+</ul>
+</li>
+<li>7.5 Using Secrets to pass sensitive data to containers <span class="pg">p. 213</span>
+<ul class="sm">
+<li>7.5.1 Introducing Secrets <span class="pg">p. 214</span></li>
+<li>7.5.2 Introducing the default token Secret <span class="pg">p. 214</span></li>
+<li>7.5.3 Creating a Secret <span class="pg">p. 216</span></li>
+<li>7.5.4 Comparing ConfigMaps and Secrets <span class="pg">p. 217</span></li>
+<li>7.5.5 Using the Secret in a pod <span class="pg">p. 218</span></li>
+<li>7.5.6 Understanding image pull Secrets <span class="pg">p. 222</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge med">Medium</span>Ch. 8  Accessing pod metadata and other resources from applications <span class="pg">(p. 225)</span></summary><div class="in">
+<p class="sm">Downward API and talking to the API server from a pod. Feeds operator and controller questions.</p><ul>
+<li>8.1 Passing metadata through the Downward API <span class="pg">p. 226</span>
+<ul class="sm">
+<li>8.1.1 Understanding the available metadata <span class="pg">p. 226</span></li>
+<li>8.1.2 Exposing metadata through environment variables <span class="pg">p. 227</span></li>
+<li>8.1.3 Passing metadata through files in a downwardAPI volume <span class="pg">p. 230</span></li>
+</ul>
+</li>
+<li>8.2 Talking to the Kubernetes API server <span class="pg">p. 233</span>
+<ul class="sm">
+<li>8.2.1 Exploring the Kubernetes REST API <span class="pg">p. 234</span></li>
+<li>8.2.2 Talking to the API server from within a pod <span class="pg">p. 238</span></li>
+<li>8.2.3 Simplifying API server communication with ambassador containers <span class="pg">p. 243</span></li>
+<li>8.2.4 Using client libraries to talk to the API server <span class="pg">p. 246</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge crit">Critical</span>Ch. 9  Deployments: updating applications declaratively <span class="pg">(p. 250)</span></summary><div class="in">
+<p class="sm">Deployments, rolling updates, rollback, maxSurge/maxUnavailable, minReadySeconds.</p><ul>
+<li>9.1 Updating applications running in pods <span class="pg">p. 251</span>
+<ul class="sm">
+<li>9.1.1 Deleting old pods and replacing them with new ones <span class="pg">p. 252</span></li>
+<li>9.1.2 Spinning up new pods and then deleting the old ones <span class="pg">p. 252</span></li>
+</ul>
+</li>
+<li>9.2 Performing an automatic rolling update with a ReplicationController <span class="pg">p. 254</span>
+<ul class="sm">
+<li>9.2.1 Running the initial version of the app <span class="pg">p. 254</span></li>
+<li>9.2.2 Performing a rolling update with kubectl <span class="pg">p. 256</span></li>
+<li>9.2.3 Understanding why kubectl rolling-update is now obsolete <span class="pg">p. 260</span></li>
+</ul>
+</li>
+<li>9.3 Using Deployments for updating apps declaratively <span class="pg">p. 261</span>
+<ul class="sm">
+<li>9.3.1 Creating a Deployment <span class="pg">p. 262</span></li>
+<li>9.3.2 Updating a Deployment <span class="pg">p. 264</span></li>
+<li>9.3.3 Rolling back a deployment <span class="pg">p. 268</span></li>
+<li>9.3.4 Controlling the rate of the rollout <span class="pg">p. 271</span></li>
+<li>9.3.5 Pausing the rollout process <span class="pg">p. 273</span></li>
+<li>9.3.6 Blocking rollouts of bad versions <span class="pg">p. 274</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge med">Medium</span>Ch. 10  StatefulSets: deploying replicated stateful applications <span class="pg">(p. 280)</span></summary><div class="in">
+<p class="sm">StatefulSets and node-failure behavior. Know it, and know when a managed service is better.</p><ul>
+<li>10.1 Replicating stateful pods <span class="pg">p. 281</span>
+<ul class="sm">
+<li>10.1.1 Running multiple replicas with separate storage for each <span class="pg">p. 281</span></li>
+<li>10.1.2 Providing a stable identity for each pod <span class="pg">p. 282</span></li>
+</ul>
+</li>
+<li>10.2 Understanding StatefulSets <span class="pg">p. 284</span>
+<ul class="sm">
+<li>10.2.1 Comparing StatefulSets with ReplicaSets <span class="pg">p. 284</span></li>
+<li>10.2.2 Providing a stable network identity <span class="pg">p. 285</span></li>
+<li>10.2.3 Providing stable dedicated storage to each stateful instance <span class="pg">p. 287</span></li>
+<li>10.2.4 Understanding StatefulSet guarantees <span class="pg">p. 289</span></li>
+</ul>
+</li>
+<li>10.3 Using a StatefulSet <span class="pg">p. 290</span>
+<ul class="sm">
+<li>10.3.1 Creating the app and container image <span class="pg">p. 290</span></li>
+<li>10.3.2 Deploying the app through a StatefulSet <span class="pg">p. 291</span></li>
+<li>10.3.3 Playing with your pods <span class="pg">p. 295</span></li>
+</ul>
+</li>
+<li>10.4 Discovering peers in a StatefulSet <span class="pg">p. 299</span>
+<ul class="sm">
+<li>10.4.1 Implementing peer discovery through DNS <span class="pg">p. 301</span></li>
+<li>10.4.2 Updating a StatefulSet <span class="pg">p. 302</span></li>
+<li>10.4.3 Trying out your clustered data store <span class="pg">p. 303</span></li>
+</ul>
+</li>
+<li>10.5 Understanding how StatefulSets deal with node failures <span class="pg">p. 304</span>
+<ul class="sm">
+<li>10.5.1 Simulating a node’s disconnection from the network <span class="pg">p. 304</span></li>
+<li>10.5.2 Deleting the pod manually <span class="pg">p. 306</span></li>
+</ul>
+</li>
+</ul></div></details>
+<div class="partlabel">Part 3 Beyond the basics</div>
+<details><summary><span class="badge crit">Critical</span>Ch. 11  Understanding Kubernetes internals <span class="pg">(p. 309)</span></summary><div class="in">
+<p class="sm">Internals: etcd, API server, scheduler, controllers, kubelet, kube-proxy, CNI. The senior-vs-junior separator.</p><ul>
+<li>11.1 Understanding the architecture <span class="pg">p. 310</span>
+<ul class="sm">
+<li>11.1.1 The distributed nature of Kubernetes components <span class="pg">p. 310</span></li>
+<li>11.1.2 How Kubernetes uses etcd <span class="pg">p. 312</span></li>
+<li>11.1.3 What the API server does <span class="pg">p. 316</span></li>
+<li>11.1.4 Understanding how the API server notifies clients of resource changes <span class="pg">p. 318</span></li>
+<li>11.1.5 Understanding the Scheduler <span class="pg">p. 319</span></li>
+<li>11.1.6 Introducing the controllers running in the Controller Manager <span class="pg">p. 321</span></li>
+<li>11.1.7 What the Kubelet does <span class="pg">p. 326</span></li>
+<li>11.1.8 The role of the Kubernetes Service Proxy <span class="pg">p. 327</span></li>
+<li>11.1.9 Introducing Kubernetes add-ons <span class="pg">p. 328</span></li>
+<li>11.1.10 Bringing it all together <span class="pg">p. 330</span></li>
+</ul>
+</li>
+<li>11.2 How controllers cooperate <span class="pg">p. 330</span>
+<ul class="sm">
+<li>11.2.1 Understanding which components are involved <span class="pg">p. 330</span></li>
+<li>11.2.2 The chain of events <span class="pg">p. 331</span></li>
+<li>11.2.3 Observing cluster events <span class="pg">p. 332</span></li>
+</ul>
+</li>
+<li>11.3 Understanding what a running pod is <span class="pg">p. 333</span>
+</li>
+<li>11.4 Inter-pod networking <span class="pg">p. 335</span>
+<ul class="sm">
+<li>11.4.1 What the network must be like <span class="pg">p. 335</span></li>
+<li>11.4.2 Diving deeper into how networking works <span class="pg">p. 336</span></li>
+<li>11.4.3 Introducing the Container Network Interface <span class="pg">p. 338</span></li>
+</ul>
+</li>
+<li>11.5 How services are implemented <span class="pg">p. 338</span>
+<ul class="sm">
+<li>11.5.1 Introducing the kube-proxy <span class="pg">p. 339</span></li>
+<li>11.5.2 How kube-proxy uses iptables <span class="pg">p. 339</span></li>
+</ul>
+</li>
+<li>11.6 Running highly available clusters <span class="pg">p. 341</span>
+<ul class="sm">
+<li>11.6.1 Making your apps highly available <span class="pg">p. 341</span></li>
+<li>11.6.2 Making Kubernetes Control Plane components highly available <span class="pg">p. 342</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge high">High</span>Ch. 12  Securing the Kubernetes API server <span class="pg">(p. 346)</span></summary><div class="in">
+<p class="sm">Authentication, ServiceAccounts, RBAC. Pair with Entra ID and Workload Identity on AKS.</p><ul>
+<li>12.1 Understanding authentication <span class="pg">p. 346</span>
+<ul class="sm">
+<li>12.1.1 Users and groups <span class="pg">p. 347</span></li>
+<li>12.1.2 Introducing ServiceAccounts <span class="pg">p. 348</span></li>
+<li>12.1.3 Creating ServiceAccounts <span class="pg">p. 349</span></li>
+<li>12.1.4 Assigning a ServiceAccount to a pod <span class="pg">p. 351</span></li>
+</ul>
+</li>
+<li>12.2 Securing the cluster with role-based access control <span class="pg">p. 353</span>
+<ul class="sm">
+<li>12.2.1 Introducing the RBAC authorization plugin <span class="pg">p. 353</span></li>
+<li>12.2.2 Introducing RBAC resources <span class="pg">p. 355</span></li>
+<li>12.2.3 Using Roles and RoleBindings <span class="pg">p. 358</span></li>
+<li>12.2.4 Using ClusterRoles and ClusterRoleBindings <span class="pg">p. 362</span></li>
+<li>12.2.5 Understanding default ClusterRoles and ClusterRoleBindings <span class="pg">p. 371</span></li>
+<li>12.2.6 Granting authorization permissions wisely <span class="pg">p. 373</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge med">Medium</span>Ch. 13  Securing cluster nodes and the network <span class="pg">(p. 375)</span></summary><div class="in">
+<p class="sm">securityContext, host namespaces, NetworkPolicy. Skip PodSecurityPolicy (removed).</p><ul>
+<li>13.1 Using the host node’s namespaces in a pod <span class="pg">p. 376</span>
+<ul class="sm">
+<li>13.1.1 Using the node’s network namespace in a pod <span class="pg">p. 376</span></li>
+<li>13.1.2 Binding to a host port without using the host’s network namespace <span class="pg">p. 377</span></li>
+<li>13.1.3 Using the node’s PID and IPC namespaces <span class="pg">p. 379</span></li>
+</ul>
+</li>
+<li>13.2 Configuring the container’s security context <span class="pg">p. 380</span>
+<ul class="sm">
+<li>13.2.1 Running a container as a specific user <span class="pg">p. 381</span></li>
+<li>13.2.2 Preventing a container from running as root <span class="pg">p. 382</span></li>
+<li>13.2.3 Running pods in privileged mode <span class="pg">p. 382</span></li>
+<li>13.2.4 Adding individual kernel capabilities to a container <span class="pg">p. 384</span></li>
+<li>13.2.5 Dropping capabilities from a container <span class="pg">p. 385</span></li>
+<li>13.2.6 Preventing processes from writing to the container’s filesystem <span class="pg">p. 386</span></li>
+<li>13.2.7 Sharing volumes when containers run as different users <span class="pg">p. 387</span></li>
+</ul>
+</li>
+<li>13.3 Restricting the use of security-related features in pods <span class="pg">p. 389</span>
+<ul class="sm">
+<li>13.3.1 Introducing the PodSecurityPolicy resource <span class="pg">p. 389</span></li>
+<li>13.3.2 Understanding runAsUser, fsGroup, and supplementalGroups policies <span class="pg">p. 392</span></li>
+<li>13.3.3 Configuring allowed, default, and disallowed capabilities <span class="pg">p. 394</span></li>
+<li>13.3.4 Constraining the types of volumes pods can use <span class="pg">p. 395</span></li>
+<li>13.3.5 Assigning different PodSecurityPolicies to different users and groups <span class="pg">p. 396</span></li>
+</ul>
+</li>
+<li>13.4 Isolating the pod network <span class="pg">p. 399</span>
+<ul class="sm">
+<li>13.4.1 Enabling network isolation in a namespace <span class="pg">p. 399</span></li>
+<li>13.4.2 Allowing only some pods in the namespace to connect to a server pod <span class="pg">p. 400</span></li>
+<li>13.4.3 Isolating the network between Kubernetes namespaces <span class="pg">p. 401</span></li>
+<li>13.4.4 Isolating using CIDR notation <span class="pg">p. 402</span></li>
+<li>13.4.5 Limiting the outbound traffic of a set of pods <span class="pg">p. 403</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge crit">Critical</span>Ch. 14  Managing pods’ computational resources <span class="pg">(p. 404)</span></summary><div class="in">
+<p class="sm">Requests, limits, QoS, LimitRange, ResourceQuota, custom resources (the book's GPU example).</p><ul>
+<li>14.1 Requesting resources for a pod’s containers <span class="pg">p. 405</span>
+<ul class="sm">
+<li>14.1.1 Creating pods with resource requests <span class="pg">p. 405</span></li>
+<li>14.1.2 Understanding how resource requests affect scheduling <span class="pg">p. 406</span></li>
+<li>14.1.3 Understanding how CPU requests affect CPU time sharing <span class="pg">p. 411</span></li>
+<li>14.1.4 Defining and requesting custom resources <span class="pg">p. 411</span></li>
+</ul>
+</li>
+<li>14.2 Limiting resources available to a container <span class="pg">p. 412</span>
+<ul class="sm">
+<li>14.2.1 Setting a hard limit for the amount of resources a container can use <span class="pg">p. 412</span></li>
+<li>14.2.2 Exceeding the limits <span class="pg">p. 414</span></li>
+<li>14.2.3 Understanding how apps in containers see limits <span class="pg">p. 415</span></li>
+</ul>
+</li>
+<li>14.3 Understanding pod QoS classes <span class="pg">p. 417</span>
+<ul class="sm">
+<li>14.3.1 Defining the QoS class for a pod <span class="pg">p. 417</span></li>
+<li>14.3.2 Understanding which process gets killed when memory is low <span class="pg">p. 420</span></li>
+</ul>
+</li>
+<li>14.4 Setting default requests and limits for pods per namespace <span class="pg">p. 421</span>
+<ul class="sm">
+<li>14.4.1 Introducing the LimitRange resource <span class="pg">p. 421</span></li>
+<li>14.4.2 Creating a LimitRange object <span class="pg">p. 422</span></li>
+<li>14.4.3 Enforcing the limits <span class="pg">p. 423</span></li>
+<li>14.4.4 Applying default resource requests and limits <span class="pg">p. 424</span></li>
+</ul>
+</li>
+<li>14.5 Limiting the total resources available in a namespace <span class="pg">p. 425</span>
+<ul class="sm">
+<li>14.5.1 Introducing the ResourceQuota object <span class="pg">p. 425</span></li>
+<li>14.5.2 Specifying a quota for persistent storage <span class="pg">p. 427</span></li>
+<li>14.5.3 Limiting the number of objects that can be created <span class="pg">p. 427</span></li>
+<li>14.5.4 Specifying quotas for specific pod states and/or QoS classes <span class="pg">p. 429</span></li>
+</ul>
+</li>
+<li>14.6 Monitoring pod resource usage <span class="pg">p. 430</span>
+<ul class="sm">
+<li>14.6.1 Collecting and retrieving actual resource usages <span class="pg">p. 430</span></li>
+<li>14.6.2 Storing and analyzing historical resource consumption statistics <span class="pg">p. 432</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge crit">Critical</span>Ch. 15  Automatic scaling of pods and cluster nodes <span class="pg">(p. 437)</span></summary><div class="in">
+<p class="sm">HPA, VPA, Cluster Autoscaler. Book covers CPU/custom metrics; modern answer adds KEDA.</p><ul>
+<li>15.1 Horizontal pod autoscaling <span class="pg">p. 438</span>
+<ul class="sm">
+<li>15.1.1 Understanding the autoscaling process <span class="pg">p. 438</span></li>
+<li>15.1.2 Scaling based on CPU utilization <span class="pg">p. 441</span></li>
+<li>15.1.3 Scaling based on memory consumption <span class="pg">p. 448</span></li>
+<li>15.1.4 Scaling based on other and custom metrics <span class="pg">p. 448</span></li>
+<li>15.1.5 Determining which metrics are appropriate for autoscaling <span class="pg">p. 450</span></li>
+<li>15.1.6 Scaling down to zero replicas <span class="pg">p. 450</span></li>
+</ul>
+</li>
+<li>15.2 Vertical pod autoscaling <span class="pg">p. 451</span>
+<ul class="sm">
+<li>15.2.1 Automatically configuring resource requests <span class="pg">p. 451</span></li>
+<li>15.2.2 Modifying resource requests while a pod is running <span class="pg">p. 451</span></li>
+</ul>
+</li>
+<li>15.3 Horizontal scaling of cluster nodes <span class="pg">p. 452</span>
+<ul class="sm">
+<li>15.3.1 Introducing the Cluster Autoscaler <span class="pg">p. 452</span></li>
+<li>15.3.2 Enabling the Cluster Autoscaler <span class="pg">p. 454</span></li>
+<li>15.3.3 Limiting service disruption during cluster scale-down <span class="pg">p. 454</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge crit">Critical</span>Ch. 16  Advanced scheduling <span class="pg">(p. 457)</span></summary><div class="in">
+<p class="sm">Taints, tolerations, node and pod affinity. This is GPU node-pool design.</p><ul>
+<li>16.1 Using taints and tolerations to repel pods from certain nodes <span class="pg">p. 457</span>
+<ul class="sm">
+<li>16.1.1 Introducing taints and tolerations <span class="pg">p. 458</span></li>
+<li>16.1.2 Adding custom taints to a node <span class="pg">p. 460</span></li>
+<li>16.1.3 Adding tolerations to pods <span class="pg">p. 460</span></li>
+<li>16.1.4 Understanding what taints and tolerations can be used for <span class="pg">p. 461</span></li>
+</ul>
+</li>
+<li>16.2 Using node affinity to attract pods to certain nodes <span class="pg">p. 462</span>
+<ul class="sm">
+<li>16.2.1 Specifying hard node affinity rules <span class="pg">p. 463</span></li>
+<li>16.2.2 Prioritizing nodes when scheduling a pod <span class="pg">p. 465</span></li>
+</ul>
+</li>
+<li>16.3 Co-locating pods with pod affinity and anti-affinity <span class="pg">p. 468</span>
+<ul class="sm">
+<li>16.3.1 Using inter-pod affinity to deploy pods on the same node <span class="pg">p. 468</span></li>
+<li>16.3.2 Deploying pods in the same rack, availability zone, or geographic region <span class="pg">p. 471</span></li>
+<li>16.3.3 Expressing pod affinity preferences instead of hard requirements <span class="pg">p. 472</span></li>
+<li>16.3.4 Scheduling pods away from each other with pod anti-affinity <span class="pg">p. 474</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge high">High</span>Ch. 17  Best practices for developing apps <span class="pg">(p. 477)</span></summary><div class="in">
+<p class="sm">Graceful shutdown, SIGTERM, preStop hooks, readiness during rollout. Real-incident material.</p><ul>
+<li>17.1 Bringing everything together <span class="pg">p. 478</span>
+</li>
+<li>17.2 Understanding the pod’s lifecycle <span class="pg">p. 479</span>
+<ul class="sm">
+<li>17.2.1 Applications must expect to be killed and relocated <span class="pg">p. 479</span></li>
+<li>17.2.2 Rescheduling of dead or partially dead pods <span class="pg">p. 482</span></li>
+<li>17.2.3 Starting pods in a specific order <span class="pg">p. 483</span></li>
+<li>17.2.4 Adding lifecycle hooks <span class="pg">p. 485</span></li>
+<li>17.2.5 Understanding pod shutdown <span class="pg">p. 489</span></li>
+</ul>
+</li>
+<li>17.3 Ensuring all client requests are handled properly <span class="pg">p. 492</span>
+<ul class="sm">
+<li>17.3.1 Preventing broken client connections when a pod is starting up <span class="pg">p. 492</span></li>
+<li>17.3.2 Preventing broken connections during pod shut-down <span class="pg">p. 493</span></li>
+</ul>
+</li>
+<li>17.4 Making your apps easy to run and manage in Kubernetes <span class="pg">p. 497</span>
+<ul class="sm">
+<li>17.4.1 Making manageable container images <span class="pg">p. 497</span></li>
+<li>17.4.2 Properly tagging your images and using imagePullPolicy wisely <span class="pg">p. 497</span></li>
+<li>17.4.3 Using multi-dimensional instead of single-dimensional labels <span class="pg">p. 498</span></li>
+<li>17.4.4 Describing each resource through annotations <span class="pg">p. 498</span></li>
+<li>17.4.5 Providing information on why the process terminated <span class="pg">p. 498</span></li>
+<li>17.4.6 Handling application logs <span class="pg">p. 500</span></li>
+</ul>
+</li>
+<li>17.5 Best practices for development and testing <span class="pg">p. 502</span>
+<ul class="sm">
+<li>17.5.1 Running apps outside of Kubernetes during development <span class="pg">p. 502</span></li>
+<li>17.5.2 Using Minikube in development <span class="pg">p. 503</span></li>
+<li>17.5.3 Versioning and auto-deploying resource manifests <span class="pg">p. 504</span></li>
+<li>17.5.4 Introducing Ksonnet as an alternative to writing YAML/JSON manifests <span class="pg">p. 505</span></li>
+<li>17.5.5 Employing Continuous Integration and Continuous Delivery (CI/CD) <span class="pg">p. 506</span></li>
+</ul>
+</li>
+</ul></div></details>
+<details><summary><span class="badge med">Medium</span>Ch. 18  Extending Kubernetes <span class="pg">(p. 508)</span></summary><div class="in">
+<p class="sm">CRDs and custom controllers (the operator pattern). Skip Service Catalog and the OpenShift/Deis parts.</p><ul>
+<li>18.1 Defining custom API objects <span class="pg">p. 508</span>
+<ul class="sm">
+<li>18.1.1 Introducing CustomResourceDefinitions <span class="pg">p. 509</span></li>
+<li>18.1.2 Automating custom resources with custom controllers <span class="pg">p. 513</span></li>
+<li>18.1.3 Validating custom objects <span class="pg">p. 517</span></li>
+<li>18.1.4 Providing a custom API server for your custom objects <span class="pg">p. 518</span></li>
+</ul>
+</li>
+<li>18.2 Extending Kubernetes with the Kubernetes Service Catalog <span class="pg">p. 519</span>
+<ul class="sm">
+<li>18.2.1 Introducing the Service Catalog <span class="pg">p. 520</span></li>
+<li>18.2.2 Introducing the Service Catalog API server and Controller Manager <span class="pg">p. 521</span></li>
+<li>18.2.3 Introducing Service Brokers and the OpenServiceBroker API <span class="pg">p. 522</span></li>
+<li>18.2.4 Provisioning and using a service <span class="pg">p. 524</span></li>
+<li>18.2.5 Unbinding and deprovisioning <span class="pg">p. 526</span></li>
+<li>18.2.6 Understanding what the Service Catalog brings <span class="pg">p. 526</span></li>
+</ul>
+</li>
+<li>18.3 Platforms built on top of Kubernetes <span class="pg">p. 527</span>
+<ul class="sm">
+<li>18.3.1 Red Hat OpenShift Container Platform <span class="pg">p. 527</span></li>
+<li>18.3.2 Deis Workflow and Helm <span class="pg">p. 530</span></li>
+</ul>
+</li>
+</ul></div></details>
+<h2>Appendices</h2><table><tr><th>Appendix</th><th>Relevance</th></tr>
+<tr><td><strong>A. kubectl with multiple clusters (p. 534)</strong></td><td>Medium. Contexts and kubeconfig are daily work on AKS (az aks get-credentials).</td></tr>
+<tr><td><strong>B. Multi-node cluster with kubeadm (p. 539)</strong></td><td>Medium for CKA-style questions; low for managed AKS roles.</td></tr>
+<tr><td><strong>C. Other container runtimes (p. 552)</strong></td><td>Low. rkt is gone; the CRI idea is still useful.</td></tr>
+<tr><td><strong>D. Cluster Federation (p. 556)</strong></td><td>Skip. Obsolete.</td></tr>
+</table>
+<p class="sm" style="margin-top:32px">Source: Kubernetes in Action by Marko Luksa (Manning, 1st edition). This guide summarizes and ranks the material in my own words; read the book itself for the full text.</p>
+</main></body></html>

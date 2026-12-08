@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference
+  namespace: lab04
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: inference}
+  template:
+    metadata:
+      labels: {app: inference}
+    spec:
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: pool
+                    operator: In
+                    values: ["gpu"]
+      # TODO(task 3): add a toleration for sku=gpu:NoSchedule
+      # TODO(task 3): add a nodeSelector or nodeAffinity for pool=gpu
+      containers:
+        - name: model-server
+          image: nginx:1.27          # stand-in for a model server
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits:
+              example.com/gpu: 1     # extended resources go under limits

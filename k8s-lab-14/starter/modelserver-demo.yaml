@@ -1,0 +1,8 @@
+apiVersion: ai.example.com/v1
+kind: ModelServer
+metadata:
+  name: demo
+  namespace: lab14
+spec:
+  model: tiny-llm
+  replicas: 2

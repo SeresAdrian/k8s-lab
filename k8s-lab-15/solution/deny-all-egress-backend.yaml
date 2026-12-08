@@ -1,0 +1,9 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-backend
+  namespace: lab15
+spec:
+  podSelector:
+    matchLabels: {role: backend}
+  policyTypes: [Egress]

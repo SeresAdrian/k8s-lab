@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared
+  namespace: lab08
+spec:
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do cat /shared/msg 2>/dev/null; sleep 5; done"]
+      volumeMounts:
+        - {name: scratch, mountPath: /shared}
+    - name: sidecar
+      image: busybox:1.36
+      command: ["sh", "-c", "while true; do date > /shared/msg; sleep 5; done"]
+      volumeMounts:
+        - {name: scratch, mountPath: /shared}
+  volumes:
+    - name: scratch
+      emptyDir: {}

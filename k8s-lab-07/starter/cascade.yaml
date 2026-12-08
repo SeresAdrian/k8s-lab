@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dependency
+  namespace: lab07
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: dependency}
+  template:
+    metadata:
+      labels: {app: dependency}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dependency
+  namespace: lab07
+spec:
+  selector: {app: dependency}
+  ports:
+    - port: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: lab07
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata:
+      labels: {app: frontend}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+          # BUG: liveness depends on another service
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "curl -fsS -m 2 http://dependency >/dev/null"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 2

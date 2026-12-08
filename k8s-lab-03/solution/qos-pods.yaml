@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: be-pod, namespace: lab03}
+spec:
+  containers:
+    - {name: c, image: "nginx:1.27"}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: bu-pod, namespace: lab03}
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27
+      resources:
+        requests: {cpu: 100m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: g-pod, namespace: lab03}
+spec:
+  containers:
+    - name: c
+      image: nginx:1.27
+      resources:
+        requests: {cpu: 100m, memory: 64Mi}
+        limits: {cpu: 100m, memory: 64Mi}

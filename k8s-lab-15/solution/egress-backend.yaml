@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress-backend
+  namespace: lab15
+spec:
+  podSelector:
+    matchLabels: {role: backend}
+  policyTypes: [Egress]
+  egress:
+    - to:                                   # cluster DNS (one item = namespace AND pod)
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:                                   # the database
+        - podSelector:
+            matchLabels: {tier: db}
+      ports:
+        - {protocol: TCP, port: 80}

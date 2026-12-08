@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: frontend, namespace: lab15, labels: {role: frontend}}
+spec:
+  containers: [{name: app, image: "nginx:1.27"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: backend, namespace: lab15, labels: {role: backend, tier: app}}
+spec:
+  containers: [{name: app, image: "nginx:1.27"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: db, namespace: lab15, labels: {tier: db}}
+spec:
+  containers: [{name: app, image: "nginx:1.27"}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: intruder, namespace: lab15, labels: {role: intruder}}
+spec:
+  containers: [{name: app, image: "nginx:1.27"}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: backend, namespace: lab15}
+spec:
+  selector: {role: backend}
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: db, namespace: lab15}
+spec:
+  selector: {tier: db}
+  ports: [{port: 80}]

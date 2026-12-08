@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: general
+  namespace: lab04
+spec:
+  replicas: 4
+  selector:
+    matchLabels: {app: general}
+  template:
+    metadata:
+      labels: {app: general}
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+      tolerations:
+        - key: "sku"
+          operator: "Equal"
+          value: "gpu"
+          effect: "NoSchedule"
