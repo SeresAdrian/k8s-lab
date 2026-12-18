@@ -16,6 +16,7 @@ The ranked "what to learn" guide that these labs come from is one folder up:
 | 03 | Requests, limits, QoS, OOMKilled, throttling, quotas | 14 | 60 min | Written and tested |
 | 04 | GPU-style node pool: taints, tolerations, affinity, spread | 16, 14.1.4 | 75 min | Written and tested |
 | 05 | Services, DNS, headless, NodePort, kube-proxy | 5, 11.5 | 60 min | Written and tested |
+| 06a | ReplicaSets: selectors, ownership, adoption, quarantine (do just before 06) | 4.2-4.3 | 45 min | Written and tested |
 | 06 | Deployments: rollouts, stuck rollouts, rollback | 9 | 60 min | Written and tested |
 | 07 | Liveness, readiness, startup probes | 4.1, 5.5 | 60 min | Written and tested |
 | 08 | PV/PVC, reclaim policy, the zonal-disk trap | 6 | 60 min | Written and tested |
@@ -28,7 +29,7 @@ The ranked "what to learn" guide that these labs come from is one folder up:
 | 15 | NetworkPolicy, securityContext, Pod Security Admission | 13 | 75 min | Written and tested |
 | 16 | AKS capstone (tainted pool, Workload Identity, KEDA) | none (Azure) | 2-3 h | Written, **NOT run** (needs Azure, costs money) |
 
-So "start at 01 and go to the last one" works for **01 to 15 on your local cluster**. Lab 16 is
+So "start at 01 and go to the last one" works for **01 to 15 (including 06a, which goes between 05 and 06) on your local cluster**. Lab 16 is
 the optional Azure capstone: it exists, but I could not run it (see below), so treat it as a
 careful draft.
 
@@ -138,7 +139,7 @@ PersistentVolume's node affinity"); the lab texts mention both where it matters.
 |---|---|---|
 | 1 | 01, 02 | Cluster anatomy, the apply chain |
 | 2 | 03, 07 | Resources, QoS, probes: the "why is my pod restarting" answers |
-| 3 | 05, 06 | Services and safe rollouts |
+| 3 | 05, 06a, 06 | Services, ReplicaSets and safe rollouts |
 | 4 | 04, 09 | GPU-pool scheduling and autoscaling (the AI-infra core) |
 | 5 | 08, 10 | Storage traps and RBAC |
 | 6 | 11, 12 | Stateful workloads and configuration |

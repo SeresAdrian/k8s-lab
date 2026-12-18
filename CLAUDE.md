@@ -35,10 +35,11 @@ Each `k8s-lab-NN/` contains: `README.md` (goal, interview link, book chapters wi
 - kind's default CNI (kindnet) **enforces NetworkPolicy** (it runs kube-network-policies); no Calico needed. After pods start, wait ~10s (DNS warm-up) before trusting a first connectivity test. Under deny-all egress, `curl -sS` shows `Resolving timed out` for names and `Connection timed out` for IPs.
 - Pod Security Admission: re-applying a pod under an existing name tests the update path, not admission; use a fresh name. `kubectl apply --dry-run=server` against a PSA-enforcing namespace is a good rejection check.
 - Never run `kind delete cluster` on `interview-labs` or modify it: the user may have it running with their own lab progress. Test on a separately named throwaway cluster (e.g. `il-test`) with `--kubeconfig <scratch file>` and no host port mappings (18080/18081 are used by the user's cluster).
+- A ReplicaSet adopts only ownerless pods matching its selector and deletes surplus ones (a hand-made pod with a matching label gets deleted); relabelling releases a pod; `--cascade=orphan` removes owner references and a later matching RS re-adopts the same pods. Scale-down removed the newest pods first in testing.
 - Extended resources (fake GPUs) are added with `kubectl patch node ... --subresource=status`; removing them later also clears `allocatable` after a few seconds.
 
 ## Remaining work
-Labs 01-15 are written and tested on kind. Lab 16 (AKS) is written but **never run**: `az` is not installed here and it needs an Azure subscription and money. Remaining:
+Labs 01-15 and 06a (ReplicaSets, added later; the `a` avoids renumbering the user's finished labs, namespace `lab06a`) are written and tested on kind. Lab 16 (AKS) is written but **never run**: `az` is not installed here and it needs an Azure subscription and money. Remaining:
 - If the user runs lab 16 and reports errors, fix the `az` flags in `k8s-lab-16/scripts/` and the text, then mark what they confirmed.
 - Optionally, when `az` is available, run lab 16 end to end in a throwaway subscription and update the README status table.
 Keep the `README.md` status table in sync when any of this changes.

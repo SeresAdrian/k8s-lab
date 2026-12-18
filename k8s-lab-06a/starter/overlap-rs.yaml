@@ -1,0 +1,21 @@
+# A second ReplicaSet written by a colleague "for canary pods". Look closely at the selector.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: canary
+  namespace: lab06a
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-canary
+  template:
+    metadata:
+      labels:
+        app: web-canary
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
